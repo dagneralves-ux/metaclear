@@ -10,21 +10,38 @@
 <link rel="apple-touch-icon" href="apple.png">
 <link rel="icon" href="brand.svg">
 <link rel="stylesheet" href="app.css">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MetaClear">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="pwa.js" defer></script>
+<link rel="stylesheet" href="v13.css">
+<script src="fonts/report.js" defer></script>
+<script src="pdf.js" defer></script>
+<script src="lab.js" defer></script>
+<script src="reports.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<header><div class="wrap top"><div class="brand"><img src="brand.svg" width="42" height="42" alt="">Meta<span>Clear</span></div><div class="privacy"><i data-i="lock"></i>Processamento local</div><button id="install" hidden><i data-i="down"></i>Instalar</button><button id="help" aria-label="Como funciona"><i data-i="help"></i><span>Como funciona</span></button></div></header>
+<div id="splash13" aria-hidden="true"><img alt="" src="brand.svg" width="74" height="74"><b>Meta<span>Clear</span></b></div>
+<div id="toast" role="status" hidden></div>
+<div id="updateBar" hidden>Nova versão disponível <button id="applyUpdate">Atualizar</button><button id="later">Depois</button></div>
+<header><div class="wrap top"><div class="brand"><img src="brand.svg" width="42" height="42" alt="">Meta<span>Clear</span></div><div class="privacy"><i data-i="lock"></i>Processamento local</div><button id="install"><i data-i="down"></i>Instalar</button><button id="help" aria-label="Como funciona"><i data-i="help"></i><span>Como funciona</span></button></div></header>
 <main class="wrap">
 <section class="hero"><div class="art"></div><div class="intro"><div class="eyebrow"><span></span> PRIVACIDADE DE MÍDIA</div>
 <h1>Remover metadados</h1><p>Crie uma cópia sem os metadados removíveis. <br>Seus arquivos ficam neste dispositivo.</p></div></section>
 <div class="tools"><div class="tabs" role="group" aria-label="Tipo de arquivo"><button data-mode="image" aria-pressed="true"><i data-i="photo"></i>Imagens</button><button data-mode="video" aria-pressed="false"><i data-i="video"></i>Vídeos</button></div><div id="limit"></div></div>
-<input id="files" type="file" multiple hidden>
+<input id="directory" type="file" webkitdirectory multiple hidden><input id="files" type="file" multiple hidden>
 <section id="drop">
 <div id="welcome"><div class="up"><i data-i="upload"></i></div><h2 id="invite">Arraste suas imagens aqui</h2><p id="formats"></p>
-<button class="primary" id="pick"><i data-i="plus"></i><span>Escolher imagens</span></button><div id="paste">ou cole com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
+<button class="primary" id="pick"><i data-i="plus"></i><span>Escolher imagens</span></button><button id="folder"><i data-i="layers"></i>Escolher pasta</button><div id="paste">ou cole com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
 </div>
-<div id="work" hidden><div class="bar"><h2>Arquivos <small id="count"></small></h2><button id="add"><i data-i="plus"></i>Adicionar</button><button id="clear">Limpar lista</button></div>
-<div id="list"></div><div class="bar end"><span id="summary" role="status"></span><button id="zip" hidden><i data-i="down"></i>Baixar ZIP</button><button id="run" class="primary"><i data-i="spark"></i>Remover metadados</button></div></div>
+<div id="work" hidden><div class="bar"><h2>Arquivos <small id="count"></small></h2><button id="batchReport"><i data-i="layers"></i>Relatório do lote</button><button id="switchView">Grade</button><button id="add"><i data-i="plus"></i>Adicionar</button><button id="moreFolder">Pasta</button><button id="clear">Limpar lista</button></div>
+<div class="batch"><label><input type="checkbox" id="all" checked> Selecionar todos</label><select id="naming" aria-label="Nome das cópias"><option value="suffix">Adicionar -limpo</option><option value="keep">Manter nome original</option><option value="batch">Nome em sequência</option></select><input id="base" maxlength="90" placeholder="Nome do lote" aria-label="Nome do lote" hidden><input id="start" type="number" min="0" max="999999" aria-label="Número inicial" title="Começar em" hidden>
+<select id="digits" aria-label="Dígitos" hidden><option value="1">1</option><option value="2">01</option><option value="3">001</option><option value="4">0001</option></select>
+<select id="separator" aria-label="Separador" hidden><option value="-">Hífen</option><option value="_">Sublinhado</option><option value=" ">Espaço</option><option value="">Sem separador</option></select>
+<input id="tail" placeholder="Sufixo opcional" aria-label="Sufixo do lote" maxlength="35" hidden>
+<input id="suffix" placeholder="Sufixo" aria-label="Sufixo" maxlength="35" title="Sufixo do arquivo">
+<button id="removeDup">Desmarcar duplicados</button><button id="finished">Retirar concluídos</button><button id="cancel" hidden>Cancelar fila</button></div><label class="auto"><input type="checkbox" id="auto"> Baixar automaticamente ao concluir sem alertas</label><p id="volume"></p><div id="list"></div><div class="bar end"><span id="summary" role="status"></span><button id="stopZip" hidden>Cancelar ZIP</button><button id="zip" hidden><i data-i="down"></i>Baixar ZIP</button><button id="run" class="primary"><i data-i="spark"></i>Remover metadados</button></div></div>
 </section>
 <p id="notice" role="alert" hidden></p>
 <div class="benefits">
@@ -32,14 +49,17 @@
 <article><i data-i="layers"></i><div><h3>Sem recompressão</h3><p>Os dados de imagem e som são mantidos.</p></div></article>
 <article><i data-i="shield"></i><div><h3>Cópia verificada</h3><p>Uma segunda leitura confere a limpeza.</p></div></article>
 </div>
-<footer><span>MetaClear &nbsp; / &nbsp; 1.1 &nbsp; <span id="offline"></span></span><button id="limits">Formatos e limites <i data-i="arrow"></i></button></footer>
+<footer><span>MetaClear &nbsp; / &nbsp; 1.3 &nbsp; <span id="offline"></span></span><span id="connection"></span><button id="update">Buscar atualização</button><button id="limits">Formatos e limites <i data-i="arrow"></i></button></footer>
 </main>
 <dialog id="info" aria-labelledby="title"><div class="bar"><h2 id="title">Como funciona</h2><button id="close" aria-label="Fechar"><i data-i="x"></i></button></div>
 <p>Escolha imagens ou um vídeo. Confira os grupos de dados, clique em “Remover metadados” e baixe a cópia. O original permanece no seu aparelho.</p>
-<h3>Imagens</h3><p>Até 20 arquivos de 100 MB cada. JPEG, PNG, WebP, TIFF clássico de até 100 páginas e HEIC compatível. Remove campos como EXIF, XMP, IPTC, comentários e blocos de procedência reconhecidos. Pode manter o perfil de cor e a orientação. Imagens com várias fotos, mapas de ganho ou estruturas especiais podem ser recusadas.</p>
-<h3>Vídeos</h3><p>Um MP4, MOV ou M4V de até 1 GB (1.000 MB). Remove blocos comuns de metadados, incluindo etiquetas de localização, datas do contêiner e nomes de faixas. Os blocos podem ser substituídos por espaço vazio. Vídeos fragmentados, protegidos ou com faixas extras podem não ser aceitos.</p>
-<h3>O que a verificação cobre</h3><p>O relatório mostra indícios presentes nos campos, sem concluir se uma imagem foi ou não criada por IA. Repetimos a análise e usamos outro leitor para comparar os blocos de mídia byte a byte. Um resultado parcial indica campos desconhecidos, preservados ou de leitura limitada. A presença de C2PA sozinha não indica uso de IA. As declarações de procedência são lidas sem validar a assinatura. Dados não reconhecidos, campos técnicos, informações dentro das faixas de áudio e vídeo e marcas visíveis ou invisíveis podem permanecer. A limpeza pode remover credenciais de origem ou invalidar assinaturas. Não garante anonimato nem altera as regras de identificação de IA das plataformas.</p>
-<p>Para instalar, use a opção de instalação do navegador quando disponível. Use os originais para analisar credenciais. Aplicativos de mensagens e a área de transferência podem descartar essas informações. Após o aviso de disponibilidade offline, o app funciona sem conexão no mesmo navegador. A prévia depende dos formatos que ele consegue exibir.</p><p>O nome original é mantido com o sufixo “-limpo”. Renomeie a cópia se o nome contiver dados pessoais. Confira o resultado antes de compartilhar.</p>
+<h3>Organize o lote</h3><p>Use as setas ou arraste para ordenar. A sequência segue apenas os itens selecionados que podem ser processados. Após o download, mudanças na lista alteram a prévia dos próximos nomes. A exportação em ZIP resolve nomes iguais. O relatório do lote inclui toda a aba e pode conter dados pessoais.</p><h3>Imagens</h3><p>Até 20 arquivos de 100 MB cada. JPEG, PNG, WebP, GIF animado, AVIF estático, TIFF clássico de até 100 páginas e HEIC compatível. Remove campos como EXIF, XMP, IPTC, comentários e blocos de procedência reconhecidos. Pode manter o perfil de cor e a orientação. Imagens com várias fotos, mapas de ganho ou estruturas especiais podem ser recusadas.</p>
+<h3>Vídeos</h3><p>Até 5 vídeos na fila, processados um por vez. MP4, MOV, M4V, WebM ou MKV de até 1 GB (1.000 MB) cada. Remove blocos comuns de metadados, incluindo etiquetas de localização, datas do contêiner e nomes de faixas. Os blocos podem ser substituídos por espaço vazio. Vídeos fragmentados, protegidos ou com faixas extras podem não ser aceitos.</p>
+<h3>O que a verificação cobre</h3><p>A classificação diferencia declarações explícitas de parâmetros que sugerem geração. Um programa de edição, sozinho, não determina autoria. O relatório mostra indícios presentes nos campos, sem concluir se uma imagem foi ou não criada por IA. Comparamos os blocos da mídia antes e depois. A verificação pode se limitar à estrutura se o navegador não abrir o formato. O teste de vídeo usa a prévia inicial, sem conferir a reprodução completa. Os relatórios podem incluir dados pessoais do original. Um resultado parcial indica campos desconhecidos, preservados ou de leitura limitada. A presença de C2PA sozinha não indica uso de IA. As declarações de procedência são lidas sem validar a assinatura. Dados não reconhecidos, campos técnicos, informações dentro das faixas de áudio e vídeo e marcas visíveis ou invisíveis podem permanecer. A limpeza pode remover credenciais de origem ou invalidar assinaturas. Não garante anonimato nem altera as regras de identificação de IA das plataformas.</p>
+<p>Para instalar, use a opção de instalação do navegador quando disponível. Use os originais para analisar credenciais. Aplicativos de mensagens e a área de transferência podem descartar essas informações. Após o aviso de disponibilidade offline, o app funciona sem conexão no mesmo navegador. A prévia depende dos formatos que ele consegue exibir.</p><p>Por padrão, o nome original é mantido com o sufixo “-limpo”. Renomeie a cópia se o nome contiver dados pessoais. Confira o resultado antes de compartilhar.</p>
 </dialog>
-<dialog id="viewer" aria-label="Prévia da mídia"><div class="bar"><h2>Prévia</h2><button id="original">Original</button><button id="copy">Cópia</button><button id="exit" aria-label="Fechar"><i data-i="x"></i></button></div><div id="screen"></div></dialog>
+<dialog id="viewer" aria-label="Prévia da mídia"><div class="bar"><h2>Prévia</h2><button id="original">Original</button><button id="copy">Cópia</button><button id="split" hidden>Comparar</button><button id="exit" aria-label="Fechar"><i data-i="x"></i></button></div><div id="screen"></div></dialog>
+<dialog id="guide" aria-label="Instalação"><div class="bar"><h2>Instalar MetaClear</h2><button data-close aria-label="Fechar"><i data-i="x"></i></button></div><h3>Windows e computador</h3><p>Abra o site no Chrome ou Edge. Use o ícone de instalação na barra de endereço ou a opção de instalar o aplicativo no menu do navegador.</p><h3>Android</h3><p>No Chrome, abra o menu ⋮ e escolha “Adicionar à tela inicial” e “Instalar”, quando disponível.</p><p>Quando o navegador oferecer suporte, o MetaClear instalado também aparece no menu Compartilhar. Se não aparecer, abra o app e escolha os arquivos.</p><h3>iPhone e iPad</h3><p>No Safari, toque em Compartilhar e em “Adicionar à Tela de Início”. Ative “Abrir como App” se essa opção aparecer e confirme.</p><p>Use o endereço HTTPS do GitHub Pages. Abra o aplicativo uma vez com internet e aguarde “Disponível offline”. Os arquivos pessoais não entram no cache.</p></dialog>
+<dialog id="report" aria-label="Relatório da mídia"><div class="reportHead"><div class="bar"><h2>Relatório da mídia</h2><button data-close aria-label="Fechar"><i data-i="x"></i></button></div><p id="rName"></p><div class="actions"><button id="copyReport">Copiar relatório</button><button id="exportJSON">JSON</button><button class="primary" id="exportPDF"><i data-i="down"></i>PDF</button></div></div>
+<div id="rStats"></div><div class="actions"><input id="find" type="search" placeholder="Buscar campo ou valor" aria-label="Buscar no relatório"><button id="expand">Expandir</button><button id="collapse">Recolher</button></div><p id="noResults" hidden>Nenhum campo encontrado.</p><div id="groups"></div></dialog>
 </body></html>

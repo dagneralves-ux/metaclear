@@ -1,0 +1,48 @@
+#splash13{position:fixed;inset:0;background:#090b0e;z-index:20;display:flex;align-items:center;justify-content:center;gap:14px;font-size:32px;letter-spacing:-.05em;pointer-events:none;animation:intro13 .82s both}
+#splash13 span{color:var(--b)}#splash13 img{animation:logo13 .56s var(--ease)}
+@keyframes intro13{0%,58%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes logo13{from{transform:translateY(14px) scale(.86) rotate(-7deg);opacity:0}}
+#updateBar,#toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;max-width:93vw;width:max-content;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:15px 20px;border-radius:18px;background:#15273b;border:1px solid #395377;box-shadow:0 20px 55px #0007;font-weight:600;font-size:13px}
+#toast{background:#122921;border-color:#2c6551;color:#9ce6c8;animation:toast13 .35s var(--ease)}
+#toast:before{content:'✓';background:#8ee7bb;color:#122921;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;animation:pop12 .45s var(--ease)}
+@keyframes toast13{from{opacity:0;transform:translate(-50%,14px)}}
+#connection{display:flex;align-items:center;gap:7px}#connection:before{content:'';width:7px;height:7px;background:#68dbab;border-radius:50%}#connection.away:before{background:#ebaf5c}
+#work>.bar:first-child{padding-bottom:15px;border-bottom:var(--lab-rule,1px solid #272f39)}
+#work>.bar:first-child button{font-size:12px;padding:0 12px;min-height:37px}
+#batchReport{color:#8ec3ff;background:#1c304a;border-color:#2b4668}
+#work .batch{gap:9px}#start{width:90px}#base{width:155px}#tail,#suffix{width:135px}
+.auto{display:flex;align-items:center;gap:7px;color:#c2cbd7;font-size:12px;margin:9px 0 12px}
+.arrange{display:flex;flex-direction:column;gap:4px}
+.arrange button{font-size:16px;min-height:27px;height:27px;width:27px!important;padding:0;border-radius:8px;background:#1a2028;color:#bbc9d9}
+.row[draggable]{cursor:grab;border-radius:12px;padding-inline:5px;transition:background-color .2s,border-color .2s}
+.row.moving{opacity:.42}.row.over{border-color:var(--b);background:#152538}
+.row .details{cursor:auto}.row .details .target{color:#8ec6ff;font-size:12px}
+#list.grid13{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+#list.grid13 .row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;padding:15px;border:1px solid #2c3540;background:#171c23;transition:.2s var(--ease)}
+#list.grid13 .row:hover,#list.grid13 .over{border-color:#4280cb;transform:translateY(-2px)}
+#list.grid13 .arrange{flex-direction:row;grid-column:2;grid-row:1}
+#list.grid13 .row>input{grid-column:1;grid-row:1}
+#list.grid13 .thumb,#list.grid13 .details,#list.grid13 .rowbuttons{grid-column:1/-1;width:100%}
+#list.grid13 .row .thumb{height:174px}
+#list.grid13 .rowbuttons{align-self:end;justify-content:flex-start;gap:6px}
+#list.grid13 .rowbuttons button{min-height:37px;font-size:12px;padding:0 9px}
+#list.grid13 .rowbuttons button:last-child{margin-left:auto}
+#list.grid13 .thumb img,#list.grid13 .thumb video{pointer-events:none}
+#list.grid13 .thumb img{transition:transform .3s var(--ease)}#list.grid13 .thumb:hover img{transform:scale(1.03)}
+#screen.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px;background:#090c10}
+#screen.dual span{display:block;color:#91c8ff;font-size:13px;text-align:center;padding:8px}
+#screen.dual video{width:100%;max-height:60vh;background:black}
+#syncHint{grid-column:1/-1;font-size:12px}
+#rStats strong{font-variant-numeric:tabular-nums}
+@media(max-width:950px){.row .details{flex-basis:45%}.batch label{width:auto}}
+@media(max-width:620px){
+ #work>.bar:first-child button{padding:0 8px;font-size:11px}
+ #work>.bar:first-child h2{width:100%}
+ #work .batch>*{flex:1 1 42%;width:100%;min-width:0}
+ .row{column-gap:7px}.row .details{flex-basis:40%}.row .thumb{width:44px;height:51px}
+ .arrange button{height:31px;min-height:31px}
+ #screen.dual{grid-template-columns:1fr;gap:3px;padding:3px}#screen.dual video{max-height:28vh}
+ #list.grid13 .rowbuttons button{padding:0 6px;font-size:11px}
+ #connection{font-size:11px;gap:3px}footer{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){#splash13{display:none}}

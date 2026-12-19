@@ -21,6 +21,18 @@ function examine(a,format){
   if(!seen)field('XMP',n+' bytes · XML')
  }
  const names={270:'Descrição',271:'Fabricante',272:'Modelo',274:'Orientação',305:'Software',306:'Data',315:'Autoria',33432:'Copyright',36867:'Captura',36868:'Digitalização',37510:'Comentário',42033:'Série',42036:'Lente',42037:'Série da lente',34855:'ISO',33434:'Exposição',33437:'Abertura',700:'XMP',33723:'IPTC',52545:'C2PA'};
+ function iptc(p,end){
+  const labels={5:'Nome',15:'Categoria',25:'Palavra-chave',40:'Instruções',55:'Data',65:'Software',80:'Autor',90:'Cidade',95:'Estado',101:'País',105:'Título',110:'Crédito',115:'Origem',116:'Copyright',120:'Legenda',122:'Redator'};
+  let seen=false;
+  while(p+5<=end&&fields.length<240){
+   if(a[p]!==28||a[p+1]!==2){p++;continue}
+   const key=a[p+2],size=num(p+3,2);
+   if(size>=32768||p+5+size>end){p++;continue}
+   if(labels[key]){field('IPTC · '+labels[key],text(p+5,size));seen=true}
+   p+=5+size
+  }
+  if(!seen)field('IPTC / Photoshop','Bloco binário')
+ }
  function tiff(base,end,full=false){
   if(end-base<8||!['II','MM'].includes(id(base,2))){if(full)fail();else return}
   const le=id(base,2)==='II',r=(p,n=4)=>{if(p<base||p+n>end)fail();return num(p,n,le)},seen=new Set();
@@ -38,7 +50,9 @@ function examine(a,format){
     if([34665,34853,40965].includes(k)){visit(base+r(p),k===34853?'GPS':'EXIF',depth+1);continue}
     const label=type==='GPS'?({1:'Latitude · hemisfério',2:'Latitude',3:'Longitude · hemisfério',4:'Longitude',6:'Altitude',29:'Data GPS'})[k]||'GPS '+k:names[k];
     if(k===52545)claims.take(span(p,Math.min(size,16777216)),'jumb');
-    if(k===700)xml(p,size);
+    if(k===33723)iptc(p,p+size);
+    else if(k===34675)field('Perfil ICC','Perfil de cor incorporado');
+    else if(k===700)xml(p,size);
     else if(label){
      let v=t===2||k===37510?text(p,size):[1,3,4,5].includes(t)&&n<=8?Array.from({length:n},(_,j)=>val(j)).join(' · '):size+' bytes';
      field(label,v)
@@ -67,7 +81,8 @@ function examine(a,format){
    if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(m))res(num(b+3,2),num(b+1,2));
    if(m===225){if(e-b>=4&&id(b)==='Exif')exif(b,e);else xml(b,e-b)}
    if(m===254)field('Comentário',text(b,e-b));
-   if(m===237)field('IPTC / Photoshop',text(b,e-b)||'Binário');
+   if(m===237)iptc(b,e);
+   if(m===226&&e-b>=12&&id(b,11)==='ICC_PROFILE')field('Perfil ICC','Perfil de cor incorporado');
    if(m===235)claims.take(span(b,e-b),'app11');
    if(m===235)field('APP11 / JUMBF',e-b+' bytes');
    p=e;
@@ -82,6 +97,7 @@ function examine(a,format){
    if(--budget<0)fail();const k=id(p+(png?4:0)),n=num(p+(png?0:4),4,!png),b=p+8,e=b+n;
    if(e>len)fail();
    if(['caBX','C2PA','JUMB'].includes(k))claims.take(span(b,Math.min(n,16777216)),k);
+   if(k==='ICCP'||k==='iCCP')field('Perfil ICC','Perfil de cor incorporado');
    if(k==='IHDR')res(num(b),num(b+4));
    if(k==='VP8X')res(num(b+4,3,true)+1,num(b+7,3,true)+1);
    if(k==='VP8 ')res(num(b+6,2,true)&16383,num(b+8,2,true)&16383);
@@ -121,7 +137,14 @@ function examine(a,format){
       for(let m=take(2);m;m--){
        if(version)take(a[b+5]&15);
        const start=base+take(a[b+4]>>4),size=take(a[b+4]&15);
-       if(!method)range(start,start+size)
+       if(!method){
+        range(start,start+size);
+        if(size>12&&size<16777216){
+         const off=num(start);
+         if(off<size-12&&['II','MM'].includes(id(start+4+off,2)))exif(start+4+off,start+size);
+         else if(id(start,1)==='<')xml(start,size);
+        }
+       }
       }
      }
     }else if(k==='idat'&&format==='HEIC')range(b,e);

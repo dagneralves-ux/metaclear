@@ -54,7 +54,7 @@ function credentials(){
   if(!a.length)return;
   const s=new TextDecoder('latin1').decode(a);
   if(kind==='xmp'){
-   const match=s.match(/digitalSourceType[^<]{0,140}(trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia)/i);
+   const match=s.match(/digitalSourceType[^<]{0,250}?(compositeWithTrainedAlgorithmicMedia|trainedAlgorithmicMedia|compositeSynthetic|algorithmicallyEnhanced|syntheticImage)/i);
    if(match){add('Origem XMP',match[1]);evidence(match[1])}
    return
   }
@@ -71,7 +71,7 @@ function credentials(){
   }
   const google=s.match(/Google C2PA Core Generator Library/i);if(google&&!tools.size)add('Gerador',google[0]);
   const action=s.match(/Created by Google Generative AI\.?/i);if(action)add('Descrição',action[0]);
-  evidence(s)
+  if(!rows.some(x=>x[0]==='Tipo de origem'))evidence(s)
  }
  function take(a,kind){
   if(bytes>=16777216){limited=true;return}

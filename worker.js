@@ -1,5 +1,5 @@
 'use strict';
-importScripts('engine.js','video.js','claims.js','audit.js');
+importScripts('engine.js','video.js','claims.js','audit.js','formats.js','check.js','classify.js');
 let last=-1;
 function progress(percent,stage){
  percent=Math.floor(percent);
@@ -23,23 +23,31 @@ function compare(a,b,before,after,heic){
  return checked
 }
 async function media(file,ext,clean){
- const video=['mov','mp4','m4v'].includes(ext);
+ const video=['mov','mp4','m4v','webm','mkv'].includes(ext);
  if(video&&file.size>1e9||!video&&file.size>1e8)throw Error('Acima do limite de tamanho.');
+ const digest=clean?undefined:await fingerprint(file);
  let src;
  if(video)src=videoSource(file);
  else{
   src=new Uint8Array(file.size);
   for(let i=0;i<file.size;i+=step){
    const part=new Uint8Array(await file.slice(i,i+step).arrayBuffer());
-   src.set(part,i);progress((clean?14:48)*(i+part.length)/file.size,'Lendo imagem')
+   src.set(part,i);progress(14+(clean?2:34)*(i+part.length)/file.size,'Lendo imagem')
   }
  }
  progress(clean?16:52,'Lendo metadados');
  const {format,found,notes}=processMedia(src,ext,false);
- if(video===['JPEG','PNG','TIFF','HEIC','WebP'].includes(format))throw Error('Extensão incompatível.');
+ if(video===['JPEG','PNG','TIFF','HEIC','WebP','AVIF','GIF'].includes(format))throw Error('Extensão incompatível.');
  progress(clean?24:76,'Conferindo estrutura');
- const before=examine(src,format);
- const answer={format,found,notes,claims:before.claims,tech:before.tech,fields:before.fields,unknown:before.unknown};
+ async function details(bytes,blob){
+  const r=['GIF','WebM','MKV'].includes(format)?processMedia(bytes,ext):examine(bytes,format==='AVIF'?'HEIC':format);
+  r.format=format;
+  if(format==='PNG')await pngAudit(bytes,r);
+  if(video)videoDetails(bytes,r);else r.decode=await decodeImage(blob,r);
+  classify(r);return r
+ }
+ const before=await details(src,file);
+ const answer={...(digest?{digest}:{}),decode:before.decode,format,found,notes,claims:before.claims,tech:before.tech,fields:before.fields,unknown:before.unknown};
  if(clean){
   progress(31,'Removendo metadados');
   const out=processMedia(src,ext,true).result;
@@ -48,9 +56,13 @@ async function media(file,ext,clean){
   if(video&&copy.size!==file.size)throw Error('Tamanho de vídeo divergente.');
   progress(45,'Relendo a cópia');
   if(processMedia(final,ext).found.length)throw Error('Restaram blocos removíveis. Download bloqueado.');
-  const after=examine(final,format);
+  const after=await details(final,copy);
+  if(!video){
+   if(before.decode.res!==after.decode.res||before.decode.alpha!==after.decode.alpha)throw Error('A prévia ou a transparência mudou. Cópia bloqueada.');
+   answer.afterDecode=after.decode
+  }
   if(JSON.stringify(before.tech)!==JSON.stringify(after.tech))throw Error('Os dados técnicos mudaram. Cópia bloqueada.');
-  const checked=compare(video?videoSource(file):new Uint8Array(await file.arrayBuffer()),final,before,after,format==='HEIC');
+  const checked=compare(video?videoSource(file):new Uint8Array(await file.arrayBuffer()),final,before,after,['HEIC','AVIF'].includes(format));
   Object.assign(answer,{blob:copy,checked,after:after.tech,afterClaims:after.claims,remaining:after.fields,unknown:after.unknown});
  }
  progress(100,'Concluído');postMessage(answer)

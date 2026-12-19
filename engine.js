@@ -1,6 +1,9 @@
 'use strict';
 // Operates on an isolated copy. No network or filesystem writes.
 function processMedia(a,ext,write=false){
+ if(ext==='gif')return gif(a,write);
+ if(['webm','mkv'].includes(ext))return ebml(a,ext,write);
+ if(a.view&&a.length>=8&&String.fromCharCode(...a.subarray(4,8))==='ftyp'&&['heic','heix','hevc','hevx','mif1','avif','heim','heis','hevm','hevs'].includes(String.fromCharCode(...a.subarray(8,12))))throw Error('Formato incompatível.');
  if(a.view&&['II','MM','RI'].includes(String.fromCharCode(a[0],a[1]))||a.view&&[255,137].includes(a[0]))throw Error('Selecione o formato correto.');
  const d=a.view||new DataView(a.buffer,a.byteOffset,a.length), N=a.length, tags=new Map(), notes=new Set();
  const check=(test,msg='Estrutura inválida ou não suportada. Original preservado.')=>{if(!test)throw Error(msg)};
@@ -155,8 +158,8 @@ function processMedia(a,ext,write=false){
    else if(['uuid','jumb','xml ','XMP_','Exif','c2pa','JUMB'].includes(k))blank(x,k==='uuid'?'UUID / possíveis credenciais':'XMP / credenciais');
    else return false;return true
   }
-  if(['heic','heix','mif1','hevc','hevx','heim','heis','hevm','hevs'].includes(brand)){
-   format='HEIC';check(!top.some(x=>x.k==='moov'),'Sequência HEIC não suportada.');
+  if(['avif','heic','heix','mif1','hevc','hevx','heim','heis','hevm','hevs'].includes(brand)){
+   format=brand==='avif'||ext==='avif'?'AVIF':'HEIC';check(!top.some(x=>x.k==='moov'),'Sequência HEIC não suportada.');
    const meta=top.find(x=>x.k==='meta');check(meta);top.forEach(common);
    const list=boxes(meta.b+4,meta.e),find=k=>list.find(x=>x.k===k);
    const info=find('iinf'),loc=find('iloc'),ref=find('iref');check(info&&loc);
@@ -251,6 +254,6 @@ function processMedia(a,ext,write=false){
    notes.add('Faixas de áudio e vídeo preservadas. O tamanho pode ficar igual.')
   }
  }
- check(({JPEG:['jpg','jpeg'],PNG:['png'],WebP:['webp'],TIFF:['tif','tiff'],HEIC:['heic','heif'],MOV:['mov','mp4','m4v'],MP4:['mov','mp4','m4v'],M4V:['m4v']})[format].includes(ext),'O conteúdo não corresponde à extensão do arquivo.');
+ check(({JPEG:['jpg','jpeg'],PNG:['png'],WebP:['webp'],TIFF:['tif','tiff'],HEIC:['heic','heif'],AVIF:['avif'],MOV:['mov','mp4','m4v'],MP4:['mov','mp4','m4v'],M4V:['m4v']})[format].includes(ext),'O conteúdo não corresponde à extensão do arquivo.');
  return {format,found:[...tags],notes:[...notes],result}
 }
