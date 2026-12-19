@@ -6,23 +6,25 @@
 <meta name="theme-color" content="#090b0e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; worker-src 'self'">
 <title>MetaClear · Remover metadados</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple.png">
 <link rel="icon" href="brand.svg">
 <link rel="stylesheet" href="app.css">
 <script src="app.js" defer></script>
 </head>
 <body>
-<header><div class="wrap top"><div class="brand"><img src="brand.svg" width="42" height="42" alt="">Meta<span>Clear</span></div><div class="privacy"><i data-i="lock"></i>Processamento local</div><button id="help" aria-label="Como funciona"><i data-i="help"></i><span>Como funciona</span></button></div></header>
+<header><div class="wrap top"><div class="brand"><img src="brand.svg" width="42" height="42" alt="">Meta<span>Clear</span></div><div class="privacy"><i data-i="lock"></i>Processamento local</div><button id="install" hidden><i data-i="down"></i>Instalar</button><button id="help" aria-label="Como funciona"><i data-i="help"></i><span>Como funciona</span></button></div></header>
 <main class="wrap">
 <section class="hero"><div class="art"></div><div class="intro"><div class="eyebrow"><span></span> PRIVACIDADE DE MÍDIA</div>
-<h1>Remover metadados</h1><p>Crie uma cópia sem os dados pessoais detectados. <br>Seus arquivos ficam neste dispositivo.</p></div></section>
+<h1>Remover metadados</h1><p>Crie uma cópia sem os metadados removíveis. <br>Seus arquivos ficam neste dispositivo.</p></div></section>
 <div class="tools"><div class="tabs" role="group" aria-label="Tipo de arquivo"><button data-mode="image" aria-pressed="true"><i data-i="photo"></i>Imagens</button><button data-mode="video" aria-pressed="false"><i data-i="video"></i>Vídeos</button></div><div id="limit"></div></div>
 <input id="files" type="file" multiple hidden>
 <section id="drop">
 <div id="welcome"><div class="up"><i data-i="upload"></i></div><h2 id="invite">Arraste suas imagens aqui</h2><p id="formats"></p>
-<button class="primary" id="pick"><i data-i="plus"></i><span>Escolher imagens</span></button>
+<button class="primary" id="pick"><i data-i="plus"></i><span>Escolher imagens</span></button><div id="paste">ou cole com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
 </div>
 <div id="work" hidden><div class="bar"><h2>Arquivos <small id="count"></small></h2><button id="add"><i data-i="plus"></i>Adicionar</button><button id="clear">Limpar lista</button></div>
-<div id="list"></div><div class="bar end"><span id="summary" role="status"></span><button id="run" class="primary"><i data-i="spark"></i>Remover metadados</button></div></div>
+<div id="list"></div><div class="bar end"><span id="summary" role="status"></span><button id="zip" hidden><i data-i="down"></i>Baixar ZIP</button><button id="run" class="primary"><i data-i="spark"></i>Remover metadados</button></div></div>
 </section>
 <p id="notice" role="alert" hidden></p>
 <div class="benefits">
@@ -30,13 +32,14 @@
 <article><i data-i="layers"></i><div><h3>Sem recompressão</h3><p>Os dados de imagem e som são mantidos.</p></div></article>
 <article><i data-i="shield"></i><div><h3>Cópia verificada</h3><p>Uma segunda leitura confere a limpeza.</p></div></article>
 </div>
-<footer><span>MetaClear &nbsp; / &nbsp; 1.0</span><button id="limits">Formatos e limites <i data-i="arrow"></i></button></footer>
+<footer><span>MetaClear &nbsp; / &nbsp; 1.1 &nbsp; <span id="offline"></span></span><button id="limits">Formatos e limites <i data-i="arrow"></i></button></footer>
 </main>
 <dialog id="info" aria-labelledby="title"><div class="bar"><h2 id="title">Como funciona</h2><button id="close" aria-label="Fechar"><i data-i="x"></i></button></div>
 <p>Escolha imagens ou um vídeo. Confira os grupos de dados, clique em “Remover metadados” e baixe a cópia. O original permanece no seu aparelho.</p>
-<h3>Imagens</h3><p>Até 5 arquivos de 100 MB cada. JPEG, PNG, WebP, TIFF clássico de uma página e HEIC compatível. Remove campos como EXIF, XMP, IPTC, comentários e blocos de procedência reconhecidos. Pode manter o perfil de cor e a orientação. Imagens com várias fotos, mapas de ganho ou estruturas especiais podem ser recusadas.</p>
-<h3>Vídeos</h3><p>Um MP4, MOV ou M4V de até 256 MB. Remove blocos comuns de metadados, incluindo etiquetas de localização, datas do contêiner e nomes de faixas. Os blocos podem ser substituídos por espaço vazio. Vídeos fragmentados, protegidos ou com faixas extras podem não ser aceitos.</p>
-<h3>O que a verificação cobre</h3><p>A segunda leitura usa o mesmo analisador. Dados não reconhecidos, campos técnicos, informações dentro das faixas de áudio e vídeo e marcas visíveis ou invisíveis podem permanecer. A limpeza pode remover credenciais de origem ou invalidar assinaturas. Não garante anonimato nem altera as regras de identificação de IA das plataformas.</p>
-<p>O nome original é mantido com o sufixo “-limpo”. Renomeie a cópia se o nome contiver dados pessoais. Confira o resultado antes de compartilhar.</p>
+<h3>Imagens</h3><p>Até 20 arquivos de 100 MB cada. JPEG, PNG, WebP, TIFF clássico de até 100 páginas e HEIC compatível. Remove campos como EXIF, XMP, IPTC, comentários e blocos de procedência reconhecidos. Pode manter o perfil de cor e a orientação. Imagens com várias fotos, mapas de ganho ou estruturas especiais podem ser recusadas.</p>
+<h3>Vídeos</h3><p>Um MP4, MOV ou M4V de até 1 GB (1.000 MB). Remove blocos comuns de metadados, incluindo etiquetas de localização, datas do contêiner e nomes de faixas. Os blocos podem ser substituídos por espaço vazio. Vídeos fragmentados, protegidos ou com faixas extras podem não ser aceitos.</p>
+<h3>O que a verificação cobre</h3><p>O relatório mostra indícios presentes nos campos, sem concluir se uma imagem foi ou não criada por IA. Repetimos a análise e usamos outro leitor para comparar os blocos de mídia byte a byte. Um resultado parcial indica campos desconhecidos, preservados ou de leitura limitada. A presença de C2PA sozinha não indica uso de IA. As declarações de procedência são lidas sem validar a assinatura. Dados não reconhecidos, campos técnicos, informações dentro das faixas de áudio e vídeo e marcas visíveis ou invisíveis podem permanecer. A limpeza pode remover credenciais de origem ou invalidar assinaturas. Não garante anonimato nem altera as regras de identificação de IA das plataformas.</p>
+<p>Para instalar, use a opção de instalação do navegador quando disponível. Use os originais para analisar credenciais. Aplicativos de mensagens e a área de transferência podem descartar essas informações. Após o aviso de disponibilidade offline, o app funciona sem conexão no mesmo navegador. A prévia depende dos formatos que ele consegue exibir.</p><p>O nome original é mantido com o sufixo “-limpo”. Renomeie a cópia se o nome contiver dados pessoais. Confira o resultado antes de compartilhar.</p>
 </dialog>
+<dialog id="viewer" aria-label="Prévia da mídia"><div class="bar"><h2>Prévia</h2><button id="original">Original</button><button id="copy">Cópia</button><button id="exit" aria-label="Fechar"><i data-i="x"></i></button></div><div id="screen"></div></dialog>
 </body></html>

@@ -1,12 +1,13 @@
 'use strict';
 // Operates on an isolated copy. No network or filesystem writes.
 function processMedia(a,ext,write=false){
- const d=new DataView(a.buffer,a.byteOffset,a.length), N=a.length, tags=new Map(), notes=new Set();
+ if(a.view&&['II','MM','RI'].includes(String.fromCharCode(a[0],a[1]))||a.view&&[255,137].includes(a[0]))throw Error('Selecione o formato correto.');
+ const d=a.view||new DataView(a.buffer,a.byteOffset,a.length), N=a.length, tags=new Map(), notes=new Set();
  const check=(test,msg='Estrutura inválida ou não suportada. Original preservado.')=>{if(!test)throw Error(msg)};
  const tag=k=>tags.set(k,(tags.get(k)||0)+1);
  const str=(p,n)=>String.fromCharCode(...a.subarray(p,p+n)),u=p=>d.getUint32(p),h=p=>d.getUint16(p);
  const put=(p,s)=>{for(let i=0;i<s.length;i++)a[p+i]=s.charCodeAt(i)};
- const zero=(p,e,name)=>{check(p>=0&&e<=N&&p<=e);if(a.subarray(p,e).some(Boolean)){tag(name);if(write)a.fill(0,p,e)}};
+ const zero=(p,e,name)=>{check(p>=0&&e<=N&&p<=e);if(a.nonzero?a.nonzero(p,e):a.subarray(p,e).some(Boolean)){tag(name);if(write)a.fill(0,p,e)}};
  const parts=[];let start=0,format='',result=a;
  function remove(p,e,label,replacement){
   check(p>=start&&p<e&&e<=N);tag(label);
@@ -96,10 +97,14 @@ function processMedia(a,ext,write=false){
    if(k==='ICCP')notes.add('Perfil de cor preservado.');p=e
   }check(img);if(write&&flag)a[flag]=(a[flag]&~12)|(o?8:0);join();if(write)new DataView(result.buffer).setUint32(4,result.length-8,true)
  }else if(['II','MM'].includes(str(0,2))){
-  format='TIFF';const le=a[0]===73,r=p=>d.getUint16(p,le),l=p=>d.getUint32(p,le),q=l(4);
-  check(r(2)===42&&q>=8&&q<N);let count=r(q);check(count<4096&&l(q+2+12*count)===0,'TIFF de várias páginas ou diretório incompatível.');
-  // Rebuild a single classic TIFF from its rendering tags and original compressed strips.
-  const keep=new Set([256,257,258,259,262,266,273,274,277,278,279,282,283,284,290,291,292,293,296,301,317,318,319,320,322,323,324,325,332,334,336,338,339,340,341,347,529,530,531,532,34675]);
+  format='TIFF';const le=a[0]===73,r=p=>d.getUint16(p,le),l=p=>d.getUint32(p,le),first=l(4);
+  check(r(2)===42&&first>=8);
+  let q=first,base=0,previous=0;const pages=[],visited=new Set();
+  while(q){
+  check(q>=8&&q<N&&!visited.has(q)&&visited.size<100);visited.add(q);
+  let count=r(q);check(count<4096);const next=l(q+2+12*count);
+  // Rebuild a classic TIFF page from its rendering tags and original compressed strips.
+  const keep=new Set([256,257,258,259,262,266,273,274,277,278,279,282,283,284,290,291,292,293,296,297,301,317,318,319,320,322,323,324,325,332,334,336,338,339,340,341,347,529,530,531,532,34675]);
   const fields=new Map();
   for(let i=0;i<count;i++){
    let b=q+2+12*i,k=r(b),type=r(b+2),num=l(b+4);
@@ -116,15 +121,21 @@ function processMedia(a,ext,write=false){
   for(const f of fields.values()){f.size=f===offsets?4*f.num:f.len;if(f.size>4){f.dst=pos;pos+=f.size+f.size%2}}
   for(let i=0;i<offsets.num;i++){let b=val(offsets,i),n=val(sizes,i);check(n>0&&b+n<=N&&pos+n<=N*1.2+65536);blocks.push([b,n,pos]);pos+=n+n%2}
   if(write){
+   check(base+pos<=N*1.25+65536,'Estrutura TIFF incompatível.');
    result=new Uint8Array(pos);const v=new DataView(result.buffer),set=(p,n)=>v.setUint32(p,n,le);
    result.set(a.subarray(0,4));set(4,8);v.setUint16(8,fields.size,le);let b=10;
    for(const f of fields.values()){
-    result.set(a.subarray(f.b,f.b+8),b);if(f.dst)set(b+8,f.dst);
-    if(f===offsets){v.setUint16(b+2,4,le);blocks.forEach(([src,n,to],i)=>{set((f.dst||b+8)+i*4,to);result.set(a.subarray(src,src+n),to)})}
+    result.set(a.subarray(f.b,f.b+8),b);if(f.dst)set(b+8,f.dst+base);
+    if(f===offsets){v.setUint16(b+2,4,le);blocks.forEach(([src,n,to],i)=>{set((f.dst||b+8)+i*4,to+base);result.set(a.subarray(src,src+n),to)})}
     else result.set(a.subarray(f.src,f.src+f.len),f.dst||b+8);
     b+=12
    }
+   if(next)set(b,base+pos);
+   pages.push(base?result.subarray(8):result);base+=pos-8;
   }
+  q=next
+  }
+  if(write&&pages.length>1){result=new Uint8Array(base+8);let t=0;for(const page of pages){result.set(page,t);t+=page.length}}
  }else{
   let budget=200000;
   function boxes(p,end){
@@ -140,10 +151,11 @@ function processMedia(a,ext,write=false){
   function common(x){
    let {k,b,e}=x;
    if(['free','skip','wide'].includes(k))zero(b,e,'Espaço reservado com dados');
+   else if(k==='uuid'&&a.view&&!['be7acfcb97a942e89c71999491e3afac','d8fec3d61b0e483c92975828877ec481'].includes(Array.from(a.subarray(b,Math.min(b+16,e)),v=>v.toString(16).padStart(2,'0')).join(''))){notes.add('Bloco UUID desconhecido mantido para proteger a reprodução.')}
    else if(['uuid','jumb','xml ','XMP_','Exif','c2pa','JUMB'].includes(k))blank(x,k==='uuid'?'UUID / possíveis credenciais':'XMP / credenciais');
    else return false;return true
   }
-  if(['heic','heix','mif1','hevc','hevx'].includes(brand)){
+  if(['heic','heix','mif1','hevc','hevx','heim','heis','hevm','hevs'].includes(brand)){
    format='HEIC';check(!top.some(x=>x.k==='moov'),'Sequência HEIC não suportada.');
    const meta=top.find(x=>x.k==='meta');check(meta);top.forEach(common);
    const list=boxes(meta.b+4,meta.e),find=k=>list.find(x=>x.k===k);
@@ -183,6 +195,16 @@ function processMedia(a,ext,write=false){
    check(p===loc.e&&entries.filter(t=>t.drop).length===gone.size);
    ranges.sort((x,y)=>x.off-y.off);let end=0;
    for(const r of ranges){check(r.off>=end);end=r.end;if(write&&r.drop)a.fill(0,r.off,r.end)}
+   const props=find('iprp');
+   if(props&&gone.size)for(const prop of boxes(props.b,props.e).filter(z=>z.k==='ipma')){
+    const t=prop.b,step=(a[t+3]&1)?2:1,width=a[t]?4:2;
+    let j=t+8;
+    for(let n=0;n<u(t+4);n++){
+     const id=read(j,width);j+=width;
+     const end=j+1+a[j]*step;check(end<=prop.e);
+     check(!gone.has(id),'HEIC com propriedades ligadas aos metadados. Original preservado.');j=end
+    }
+   }
    if(ref){
     let rr=boxes(ref.b+4,ref.e),width=a[ref.b]?4:2;
     for(const t of rr){t.drop=gone.has(read(t.b,width));let n=h(t.b+width);check(t.b+width+2+n*width<=t.e);for(let i=0;i<n;i++)check(!gone.has(read(t.b+width+2+i*width,width)))}
@@ -213,7 +235,7 @@ function processMedia(a,ext,write=false){
      }else if(['mvhd','tkhd','mdhd'].includes(k)){
       let len=a[b]===1?16:8;check(a[b]<=1&&b+4+len<=e);zero(b+4,b+4+len,'Datas de criação e edição')
      }else if(k==='hdlr'&&parent==='mdia'){
-      check(b+24<=e);let kind=str(b+8,4);check(['vide','soun'].includes(kind),'Há faixas extras, como dados, legendas ou timecode. Limpeza interrompida.');if(kind==='vide')video=true;
+      check(b+24<=e);let kind=str(b+8,4);check(['vide','soun','subt','sbtl','text','clcp','tmcd'].includes(kind),'Faixa de dados especial não suportada.');if(kind==='vide')video=true;else if(kind!=='soun')notes.add('Legendas ou timecode mantidos.');
       zero(b+24,e,'Nome da faixa')
      }else if(k==='stsd'){
       for(let entry of boxes(b+8,e)){
@@ -232,12 +254,3 @@ function processMedia(a,ext,write=false){
  check(({JPEG:['jpg','jpeg'],PNG:['png'],WebP:['webp'],TIFF:['tif','tiff'],HEIC:['heic','heif'],MOV:['mov','mp4','m4v'],MP4:['mov','mp4','m4v'],M4V:['m4v']})[format].includes(ext),'O conteúdo não corresponde à extensão do arquivo.');
  return {format,found:[...tags],notes:[...notes],result}
 }
-if(typeof module!=='undefined')module.exports=processMedia;
-else self.onmessage=async({data:{file,ext,clean}})=>{
- try{
-  const bytes=new Uint8Array(await file.arrayBuffer());
-  const {format,found,notes,result}=processMedia(bytes,ext,clean);
-  if(clean&&processMedia(result,ext).found.length)throw Error('Ainda há campos conhecidos. Cópia bloqueada.');
-  postMessage({format,found,notes,blob:clean?new Blob([result],{type:file.type||'application/octet-stream'}):null})
- }catch(e){postMessage({error:e instanceof RangeError?'Arquivo incompleto ou incompatível.':e.message})}
-};
